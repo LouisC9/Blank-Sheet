@@ -10,12 +10,15 @@ export interface PlayerState {
   facingRight: boolean;
   isIdle: boolean;
   idleTimer: number; // in ms
+  hasKey?: boolean;
+  isInteracting?: boolean;
 }
 
 export interface InputState {
   left: boolean;
   right: boolean;
   jump: boolean;
+  interact: boolean;
 }
 
 export interface GameConfig {

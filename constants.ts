@@ -9,7 +9,7 @@ export const CONFIG: GameConfig = {
   moveSpeed: 0.5, // Acceleration
   jumpForce: -10,
   floorY: 500,
-  idleThreshold: 10000, // 10 seconds
+  idleThreshold: 8000, // 8 seconds for Level 1
 };
 
 export const COLORS = {

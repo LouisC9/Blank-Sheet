@@ -24,6 +24,7 @@ interface VisualState {
   shakeIntensity: number;
   wasGrounded: boolean;
   hintOpacity: number;
+  zenMode: number; // 0 to 1
 }
 
 interface Level1Props {
@@ -60,16 +61,17 @@ const Level1: React.FC<Level1Props> = ({ onLevelCleared }) => {
   
   const cameraXRef = useRef<number>(0);
 
-  // Visual State Refs (Animation, Particles, etc.)
-  const visualRef = useRef<VisualState>({
-    particles: [],
-    walkCycle: 0,
-    runTimer: 0,
-    shakeTimer: 0,
-    shakeIntensity: 0,
-    wasGrounded: true,
-    hintOpacity: 1, // Start fully visible
-  });
+    // Visual State Refs (Animation, Particles, etc.)
+    const visualRef = useRef<VisualState>({
+      particles: [],
+      walkCycle: 0,
+      runTimer: 0,
+      shakeTimer: 0,
+      shakeIntensity: 0,
+      wasGrounded: true,
+      hintOpacity: 1, // Start fully visible
+      zenMode: 0,
+    });
 
   // --- Audio System (Synthetic) ---
   const initAudio = () => {
@@ -278,9 +280,15 @@ const Level1: React.FC<Level1Props> = ({ onLevelCleared }) => {
           }
           player.idleTimer += dt;
           visual.runTimer = 0; // Reset run tension
+          
+          // Zen Mode Progress
+          if (player.idleTimer > 2000) {
+            visual.zenMode = Math.min(1, (player.idleTimer - 2000) / (CONFIG.idleThreshold - 2000));
+          }
         } else {
           player.isIdle = false;
           player.idleTimer = 0;
+          visual.zenMode = 0;
           
           if (Math.abs(player.velocity.x) > 1) {
               visual.runTimer += dt;
@@ -370,7 +378,7 @@ const Level1: React.FC<Level1Props> = ({ onLevelCleared }) => {
     // 5. Feedback Bubbles
     if (!isClearedRef.current) {
         // Idle bubbles
-        if (player.idleTimer > 2000 && visual.hitEndTimer <= 0) {
+        if (player.idleTimer > 2000) {
             const isLightbulb = player.idleTimer > 7000;
             drawIdleBubble(ctx, drawX, drawY, player.idleTimer, isLightbulb);
         }
@@ -379,7 +387,7 @@ const Level1: React.FC<Level1Props> = ({ onLevelCleared }) => {
     ctx.restore(); // Undo shake
 
     // 6. Lighting/Overlay
-    drawOverlays(ctx, player.idleTimer, visual.runTimer);
+    drawOverlays(ctx, player.idleTimer, visual.runTimer, visual.zenMode);
 
     // 7. HUD
     drawHUD(ctx, visual.hintOpacity);
@@ -693,8 +701,21 @@ function drawIdleBubble(ctx: CanvasRenderingContext2D, x: number, y: number, idl
 }
 
 
-function drawOverlays(ctx: CanvasRenderingContext2D, idleTimer: number, runTimer: number) {
-    if (idleTimer > 1000) {
+function drawOverlays(ctx: CanvasRenderingContext2D, idleTimer: number, runTimer: number, zenMode: number) {
+    if (zenMode > 0) {
+        // Peaceful blue/white glow
+        ctx.fillStyle = `rgba(186, 230, 253, ${zenMode * 0.3})`;
+        ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+        
+        // Vignette
+        const grad = ctx.createRadialGradient(CANVAS_WIDTH/2, CANVAS_HEIGHT/2, 100, CANVAS_WIDTH/2, CANVAS_HEIGHT/2, 600);
+        grad.addColorStop(0, 'rgba(255,255,255,0)');
+        grad.addColorStop(1, `rgba(255,255,255,${zenMode * 0.5})`);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    }
+
+    if (idleTimer > 1000 && zenMode === 0) {
         const darkness = Math.min((idleTimer - 1000) / 9000, 1) * 0.4;
         ctx.fillStyle = `rgba(0, 0, 0, ${darkness})`;
         ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
